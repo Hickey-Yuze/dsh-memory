@@ -243,7 +243,7 @@ test('落库：合并结果写回 store，远端新增的记忆进来', async (t
     store.upsertRecord({ content: '本机的一条', family: 'work' });
     const incoming = snap({
       records: [rec('m_remote', '远端的一条')],
-      scenes: [{ id: 's_new', family: 'work', title: '远端场景', content: 'c', recordIds: [], createdAt: NOW, updatedAt: NOW }],
+      scenes: [{ id: 's_new', family: 'work', title: '远端场景', content: 'c', recordIds: ['m_remote'], createdAt: NOW, updatedAt: NOW }],
       personas: { chat: null, work: { content: '远端画像', updatedAt: NOW } },
       biases: [{ id: 'b_remote', no: 9, date: '2026-10-25', kind: 'judgment', scene: 's', deviation: 'd', rootCause: 'r', fix: 'f', tags: [], family: 'work', hits: 0, createdAt: NOW, updatedAt: NOW }],
     });

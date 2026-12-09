@@ -148,9 +148,9 @@ test('L1/L2 分族：family 标签、同族过滤、跨族场景隔离', async (
     assert.equal(store.getScene('工作场景', 'work').family, 'work');
     assert.equal(store.getRecord(w.id).sceneId, store.getScenes('work')[0].id);
     assert.equal(store.getRecord(legacy.id).family, 'chat');
-    // 跨族 record_ids 不会进场景（recordIds 校验带族）
+    // 跨族 record_ids 被过滤后成员为空 → 全新空场景直接不创建（防 L2 异常输出滚出空场景）
     store.replaceScenes([{ title: '越权场景', content: 'z', record_ids: [c.id] }], 'work');
-    assert.deepEqual(store.getScenes('work')[0].recordIds, []);
+    assert.equal(store.getScenes('work').length, 0);
     // 分族水位
     store.addNewSince('work', 3);
     assert.equal(store.familyWater('work').newSinceL2, 3);

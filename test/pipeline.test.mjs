@@ -13,6 +13,9 @@ function silentLog() {
   return { debug() {}, info() {}, warn() {}, error() {}, tail: () => [], errors: () => [], lastError: () => null };
 }
 
+/** 从 L2 prompt 文本里抽出本批记录 id（新建场景必须挂成员——空成员场景会被 replaceScenes 拒绝）。 */
+const pickIds = (text) => [...String(text).matchAll(/m_[a-z0-9]+/g)].map((m) => m[0]);
+
 /** 按 purpose 分发的桩 LLM。 */
 function stubLlm(handlers, calls = []) {
   return {
@@ -67,7 +70,12 @@ test('阈值触发 L1 抽取：记录入库、水位清零、翻倍爬坡', asyn
 });
 
 test('L2 / L3 水位触发（分族水位）', async (t) => {
-  const { store, pipeline, calls } = await setup(t, L1_OK, { l2: { minNewMemories: 2 }, l3: { interval: 2 } });
+  const handlers = {
+    'memory:extract': L1_OK['memory:extract'],
+    'memory:persona': L1_OK['memory:persona'],
+    'memory:scene': ({ user }) => ({ ok: true, text: JSON.stringify({ scenes: [{ title: '工程偏好', content: 'pnpm + TS', record_ids: pickIds(user) }], dropped_ids: [] }), route: { provider: 'p', model: 'm' }, usage: { outputTokens: 20 } }),
+  };
+  const { store, pipeline, calls } = await setup(t, handlers, { l2: { minNewMemories: 2 }, l3: { interval: 2 } });
   for (let i = 1; i <= 2; i++) {
     store.appendConversation('s1', 'user', `消息 ${i}`);
     pipeline.noteActivity('s1');
@@ -251,12 +259,12 @@ test('L2 未归类条目不卡队头：打跳过标记后队列归零', async (t
 
 test('L2 沿用未提及的已有场景：漏掉≠删除', async (t) => {
   const phase = { n: 0 };
-  const first = () => {
+  const first = ({ user }) => {
     phase.n += 1;
     const title = phase.n === 1 ? '甲场景' : '乙场景';
     return {
       ok: true,
-      text: JSON.stringify({ scenes: [{ title, content: `${title}的内容`, record_ids: [] }], dropped_ids: [] }),
+      text: JSON.stringify({ scenes: [{ title, content: `${title}的内容`, record_ids: pickIds(user) }], dropped_ids: [] }),
       route: { provider: 'p', model: 'm' },
       usage: { outputTokens: 10 },
     };
